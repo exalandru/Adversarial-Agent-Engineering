@@ -101,3 +101,7 @@ Present in both `.agents/skills/` and `.claude/skills/`:
 
 The heavy skills remain intentionally rigorous. The goal is reuse of reasoning
 discipline, not a universal project architecture.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
