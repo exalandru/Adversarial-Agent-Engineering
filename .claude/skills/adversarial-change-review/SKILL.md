@@ -1,15 +1,15 @@
 ---
 name: adversarial-change-review
 description: >
-  Independently review an implemented engineering change, working tree, patch,
-  milestone, or agent-produced handoff against its approved objective, target
-  invariants, acceptance criteria, repository reality, and validation claims.
-  Use after non-trivial implementation and before closure, especially for
-  architecture, protocols/APIs, concurrency/lifetime, security, persistence,
-  migrations, compatibility, distributed state, reliability, or work produced
-  by another agent/model. Treat the executor report as claims to verify, not
-  evidence. Attack both implementation and witnesses and return the weakest
-  defensible verdict without silently repairing or redefining the plan.
+  Use when non-trivial or agent-produced work is reported complete and must be
+  independently reviewed before closure. Verify an implemented change, working
+  tree, patch, milestone, or handoff against its approved objective, target
+  invariants, acceptance criteria, repository reality, and validation claims —
+  especially for architecture, protocols/APIs, concurrency/lifetime, security,
+  persistence, migrations, compatibility, distributed state, or reliability.
+  Treat the executor report as claims to verify, not evidence. Attack both
+  implementation and witnesses and return the weakest defensible verdict
+  without silently repairing or redefining the plan.
 ---
 
 # Adversarial Change Review
@@ -19,6 +19,30 @@ A passing suite is not evidence that every claimed invariant was observed.
 An executor handoff is not evidence.
 
 The purpose is to try to falsify the completion claim before accepting it.
+
+## Review depth
+
+Two depths exist. Choose explicitly and state the choice in the output.
+
+**FULL review** — mandatory when the change touches architecture, public
+contracts, concurrency/lifetime, security, persistence/migration, distributed
+state, reliability, or when the work was produced by another agent/model with
+material claims. Run every phase.
+
+**FOCUSED review** — allowed for bounded changes with no contract, authority,
+ownership, lifetime, concurrency, persistence, or compatibility consequences.
+Minimum irreducible core, in order:
+
+1. reconcile repository identity (Phase 1);
+2. acceptance ledger (Phase 3);
+3. read the actual diff, including surrounding code (Phase 4);
+4. attack the witnesses and check for oracle weakening (Phases 9-10);
+5. explicit verdict (Phase 18).
+
+Never use FOCUSED depth to skip a phase that the change's risk class makes
+relevant. Filling every checklist heading with boilerplate is worse than
+running fewer phases honestly: each phase must produce findings or an explicit
+"nothing found, here is what I looked at", never a restated heading.
 
 ## Core review contract
 
@@ -298,20 +322,13 @@ A green suite after oracle weakening is not acceptance.
 
 ## Phase 11 — Attack causal boundaries
 
-Apply `causal-boundaries.md`.
-
-Especially check conflations:
-
-- containment vs recovery;
-- ownership vs authority/reachability;
-- scheduling/publication vs completion;
-- completion vs durability;
-- mutual exclusion vs ordering/wakeup;
-- retry vs idempotency;
-- source of truth vs cache/replica;
-- schema acceptance vs implemented semantics;
-- process/package boundary vs failure/trust boundary;
-- smoke success vs long-run reliability.
+Apply the auto-loaded rule `causal-boundaries.md`: walk its boundary classes
+(containment/detection/recovery, ownership/authority/reachability,
+acceptance→completion→durability, lifetime, concurrency mechanisms, source of
+truth vs cache, control vs data plane, process vs trust boundary, schema vs
+enforcement, witness vs property) against the actual diff and claims. That rule
+is the single authoritative list of conflations; do not restate it here — cite
+the specific boundary crossed in each finding.
 
 ## Phase 12 — Cross-path validation matrix
 

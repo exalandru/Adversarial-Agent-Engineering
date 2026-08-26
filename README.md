@@ -11,14 +11,18 @@ The core idea is simple:
 
 ## Layout
 
-Two entry points, one per agent family:
+Three entry points, one per agent family:
 
 - **Claude Code** : `CLAUDE.md` (working agreement) + `.claude/rules/`
   (auto-loaded reasoning rules) + `.claude/skills/` (invocable skills).
-- **Other agents** : `AGENTS.md`, a self-contained working agreement with all
-  reasoning rules merged into the document (agents do not reliably load rule
-  directories), plus `.agents/skills/` for the skill procedures referenced by
-  name.
+- **Other coding agents** (Codex, OpenCode, oh-my-pi, …) : `AGENTS.md`, a
+  self-contained working agreement with all reasoning rules merged into the
+  document (agents do not reliably load rule directories), plus
+  `.agents/skills/` for the skill procedures referenced by name.
+- **Hermes** : `.hermes/skills/`, the same five skills adapted for a
+  supervising agent that delegates implementation to coding agents and
+  independently verifies their reports. Fully self-contained (no rule files,
+  no working agreement required).
 
 ### Rules
 
@@ -76,27 +80,114 @@ Present in both `.agents/skills/` and `.claude/skills/`:
 
 ## Keeping copies in sync
 
+The three skill trees are **optimized per agent family, not verbatim mirrors**:
+
+- `.claude/skills/` may reference the auto-loaded rule files in
+  `.claude/rules/` by name (Claude Code loads them automatically), and its
+  review skill reads `CLAUDE.md` as the governing instruction file.
+- `.agents/skills/` must stay usable by agents that load nothing besides
+  `AGENTS.md` and the invoked skill: rule content it depends on is either
+  referenced as a section of the governing `AGENTS.md` working agreement or
+  inlined, never referenced as a `.claude/rules/` file path.
+- `.hermes/skills/` must stay usable with no working agreement at all: rule
+  content is inlined, and the supervisor-specific sections (delegation brief,
+  report verification) are part of the skills themselves.
+
+Sync policy:
+
 - A substantive rule change must be applied in **two** places:
   `.claude/rules/<file>.md` and the corresponding section of `AGENTS.md`
   (the AGENTS.md wording is editorially integrated, not verbatim).
-- Skills are mirrored: when editing a skill, update `.agents/skills/` and
-  `.claude/skills/` identically.
+- A substantive skill change must be applied to **all** variants of that
+  skill, adapting only the reference style described above. Run
+  `diff -r .agents/skills .claude/skills` and compare against
+  `.hermes/skills` after editing: every remaining difference must be an
+  intentional per-variant adaptation.
+- `causal-boundaries` (rule / AGENTS.md section 5) is the single authoritative
+  list of causal conflations. Skills cite it and name the boundary they use;
+  they do not carry their own diverging copies of the list.
 
-## How to use in a project
+### Depth modes
 
-1. Copy `AGENTS.md` and `CLAUDE.md` to the repository root.
-2. Copy `.agents/` and `.claude/`.
-3. Add **project-specific** instructions separately rather than baking them into
-   reusable skills:
-   - actual sources of truth;
-   - repository layout/domain boundaries;
-   - build/test/run commands;
-   - supported platform/version matrix;
-   - project-specific high-risk invariants;
-   - generated-artifact rules;
-   - packaging/deployment instructions.
-4. Do not weaken the generic epistemic/STOP/review discipline merely because a
-   project is small. Instead scope which tasks trigger the heavy gates.
+The heavy skills (`adversarial-planning`, `adversarial-change-review`) define
+an explicit FULL vs FOCUSED depth choice at the top of the skill. This is the
+supported way to scope the discipline for smaller tasks — prefer an honest
+FOCUSED pass over a FULL pass filled with boilerplate, and never weaken the
+phase content itself.
+
+## Installation
+
+Pick the variant matching your agent. Copy only what that agent reads —
+mixing variants is unnecessary and the trees deliberately differ.
+
+### Claude Code
+
+Per project — copy into the repository root:
+
+```bash
+cp CLAUDE.md /path/to/your-repo/
+cp -R .claude /path/to/your-repo/
+```
+
+Claude Code auto-loads `CLAUDE.md` and `.claude/rules/`, and invokes
+`.claude/skills/` by name.
+
+Global (every project) — copy the rules and skills into your user-level
+Claude directory instead, and merge the `CLAUDE.md` content into
+`~/.claude/CLAUDE.md`:
+
+```bash
+cp -R .claude/skills/* ~/.claude/skills/
+cp -R .claude/rules/*  ~/.claude/rules/
+```
+
+### Codex, OpenCode, oh-my-pi, and other AGENTS.md-based agents
+
+Per project — copy into the repository root:
+
+```bash
+cp AGENTS.md /path/to/your-repo/
+cp -R .agents /path/to/your-repo/
+```
+
+`AGENTS.md` is self-contained (all reasoning rules are sections of the
+document). Skills in `.agents/skills/` are referenced by name from
+`AGENTS.md`; agents without a skill loader can be pointed at a skill file
+directly in the prompt ("follow `.agents/skills/adversarial-planning/SKILL.md`").
+
+### Hermes
+
+Hermes discovers skills globally, not per repository. Copy the five skill
+folders into the skills directory of the profile you use (default profile
+shown; a category subdirectory keeps them grouped):
+
+```bash
+mkdir -p ~/.hermes/skills/adversarial-agent-engineering
+cp -R .hermes/skills/* ~/.hermes/skills/adversarial-agent-engineering/
+```
+
+Restart Hermes (or start a new session) so the skill index refreshes. The
+skills are self-contained; no rules or working agreement need to be
+installed. They complement — not replace — repository-level installs: Hermes
+supervises and reviews, while the coding agent it delegates to should have
+the Claude Code or AGENTS.md variant installed in the target repository.
+
+### Project-specific instructions
+
+Add **project-specific** instructions separately rather than baking them into
+these reusable skills:
+
+- actual sources of truth;
+- repository layout/domain boundaries;
+- build/test/run commands;
+- supported platform/version matrix;
+- project-specific high-risk invariants;
+- generated-artifact rules;
+- packaging/deployment instructions.
+
+Do not weaken the generic epistemic/STOP/review discipline merely because a
+project is small. Instead scope which tasks trigger the heavy gates (see
+"Depth modes").
 
 
 The heavy skills remain intentionally rigorous. The goal is reuse of reasoning

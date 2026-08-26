@@ -1,10 +1,10 @@
 ---
 name: architecture-decision-record
 description: >
-  Create, review, revise, or supersede Architecture Decision Records (ADRs).
   Use when documenting an architectural decision, comparing alternatives,
   recording why a design was chosen, updating an ADR status, or checking that
-  implementation/documentation still match an accepted decision.
+  implementation/documentation still match an accepted decision. Create,
+  review, revise, or supersede Architecture Decision Records (ADRs).
 ---
 
 # Architecture Decision Record

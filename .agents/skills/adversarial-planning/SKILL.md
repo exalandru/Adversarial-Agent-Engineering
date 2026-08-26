@@ -1,13 +1,14 @@
 ---
 name: adversarial-planning
 description: >
-  Produce implementation plans for non-trivial engineering changes by deriving
-  target invariants from verified repository evidence, evaluating credible
-  designs, and attempting to falsify the preferred solution before presenting
-  it. Use for architectural changes, refactors, concurrency/lifetime work,
-  security boundaries, APIs/protocols, persistence/data migrations, distributed
-  state, reliability, build/deployment changes, compatibility work, or any task
-  where a plausible but incorrect plan could pass superficial review.
+  Use before implementing any non-trivial engineering change: architectural
+  changes, refactors, concurrency/lifetime work, security boundaries,
+  APIs/protocols, persistence/data migrations, distributed state, reliability,
+  build/deployment changes, compatibility work, or any task where a plausible
+  but incorrect plan could pass superficial review. Produce the plan by
+  deriving target invariants from verified repository evidence, evaluating
+  credible designs, and attempting to falsify the preferred solution before
+  presenting it.
 ---
 
 # Adversarial Planning
@@ -18,6 +19,28 @@ Spend more effort trying to falsify the plan than making the plan look complete.
 
 Do not implement while using this skill unless the user explicitly requested
 planning and implementation together or approved the resulting plan.
+
+## Plan depth
+
+Two depths exist. Choose explicitly and state the choice in the plan.
+
+**FULL plan** — mandatory when the change touches architecture, public
+contracts, concurrency/lifetime, security, persistence/migration, distributed
+state, reliability, or spans components. Run every phase.
+
+**FOCUSED plan** — allowed for bounded changes where the mechanism is already
+constrained by existing decisions and no new invariant is introduced. Minimum
+irreducible core, in order:
+
+1. lock the objective (Phase 0);
+2. verify the material premises against the repository (Phase 1);
+3. state the invariants the change must preserve (Phase 2);
+4. attack the acceptance witnesses (Phase 4.4);
+5. implementation sequence with STOP conditions (Phase 6).
+
+Never use FOCUSED depth to skip a phase the change's risk class makes
+relevant. A phase must produce content or an explicit "not applicable because
+X", never boilerplate.
 
 ## Phase 0 — Lock the objective
 
@@ -214,9 +237,9 @@ Inspect exact transitions at:
 
 ### 4.3 Separate independent mechanisms
 
-Do not allow one mechanism to stand in for another.
-
-Examples:
+Do not allow one mechanism to stand in for another. Apply the causal boundary
+discipline defined in the governing `AGENTS.md` working agreement. Conflations
+to check:
 
 - retry != idempotency;
 - containment != recovery;
@@ -340,7 +363,8 @@ Before presenting the plan:
 
 ## Execution after approval
 
-Once approved, the executor's authority is bounded by this plan and
-`executor-authority-stop-discipline.md`.
+Once approved, the executor's authority is bounded by this plan and the
+"Executor authority and STOP discipline" section of the governing `AGENTS.md`
+working agreement.
 
 Do not silently redesign during execution when evidence falsifies a premise.

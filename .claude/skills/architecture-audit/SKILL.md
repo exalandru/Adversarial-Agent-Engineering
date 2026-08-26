@@ -1,14 +1,14 @@
 ---
 name: architecture-audit
 description: >
-  Audit a software/system architecture against its stated objective, contracts,
-  boundaries, ownership, authority, lifecycle, concurrency, persistence,
-  compatibility, reliability, security, observability, performance structure,
-  and accepted decisions. Use when asked whether a design is sound, what the
-  target architecture should be, what structural defects exist, whether an ADR
-  remains correct, or how CURRENT differs from TARGET. Preserve the user's stated
-  objective and never replace a target-architecture question with migration
-  priority or prototype convenience.
+  Use when asked whether a design is sound, what the target architecture
+  should be, what structural defects exist, whether an ADR remains correct, or
+  how CURRENT differs from TARGET. Audit a software/system architecture
+  against its stated objective, contracts, boundaries, ownership, authority,
+  lifecycle, concurrency, persistence, compatibility, reliability, security,
+  observability, performance structure, and accepted decisions. Preserve the
+  user's stated objective and never replace a target-architecture question
+  with migration priority or prototype convenience.
 ---
 
 # Architecture Audit
@@ -84,15 +84,12 @@ If the user states an objective, that objective wins.
 
 ## 2. Keep independent concepts separate
 
-Apply `causal-boundaries.md` and explicitly separate where relevant:
+Apply the auto-loaded rule `causal-boundaries.md` — the authoritative list of
+causal conflations (containment/detection/recovery, ownership/authority/
+reachability, acceptance→completion→durability, source of truth vs cache,
+control vs data plane, process vs trust boundary, schema vs enforcement,
+witness vs property). Additionally separate, where relevant:
 
-- containment / detection / recovery;
-- ownership / authority / reachability;
-- control plane / data plane;
-- package boundary / process boundary / failure domain / trust boundary;
-- source of truth / cache / replica / derived state;
-- acceptance / scheduling / completion / durability / reclamation;
-- mutual exclusion / ordering / visibility / wakeup / cancellation;
 - CURRENT / TARGET / MIGRATION / ACCEPTANCE;
 - correctness / performance;
 - testability / runtime architecture;

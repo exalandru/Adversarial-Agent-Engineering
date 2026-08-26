@@ -121,6 +121,17 @@ Separate:
 
 They may align, but one does not prove the others.
 
+## Security mechanisms
+
+Distinguish:
+
+- encryption (confidentiality in transit/at rest);
+- authentication (who the caller is);
+- authorization (what the caller may do).
+
+Encryption does not prove authorization. An authenticated caller is not an
+authorized caller for every operation.
+
 ## Protocol/schema vs enforcement
 
 A schema can describe a contract. It does not prove every producer/consumer
@@ -140,6 +151,7 @@ Identity != ownership.
 Success != durability.
 No error != correctness.
 No crash != bounded resource growth.
+A passing smoke != long-run reliability.
 
 When a claim crosses one of these boundaries, require the missing causal premise
 or downgrade the claim.

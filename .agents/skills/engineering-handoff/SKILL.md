@@ -1,8 +1,9 @@
 ---
 name: engineering-handoff
 description: >
-  Produce or consume rigorous engineering handoffs for long-running work across
-  sessions, agents, models, or people. Preserve verified repository state,
+  Use when pausing long-running work, switching sessions, handing work to
+  another agent/model/person, or receiving such a handoff. Produce or consume
+  rigorous engineering handoffs that preserve verified repository state,
   decisions, validation, blockers, non-guarantees, and the exact continuation
   boundary while discarding cognitive debris and false certainty.
 ---
