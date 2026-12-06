@@ -1,14 +1,14 @@
 ---
 name: adversarial-planning
 description: >
-  Use before implementing any non-trivial engineering change: architectural
-  changes, refactors, concurrency/lifetime work, security boundaries,
-  APIs/protocols, persistence/data migrations, distributed state, reliability,
-  build/deployment changes, compatibility work, or any task where a plausible
-  but incorrect plan could pass superficial review. Produce the plan by
-  deriving target invariants from verified repository evidence, evaluating
-  credible designs, and attempting to falsify the preferred solution before
-  presenting it.
+  Use before implementing or delegating any non-trivial engineering change:
+  architecture, refactors, concurrency/lifetime, security boundaries,
+  APIs/protocols, persistence/migrations, distributed state, reliability,
+  build/deployment, compatibility, or any task where a plausible but incorrect
+  plan could pass superficial review. Derive target invariants from verified
+  repository evidence, evaluate credible designs, and attempt to falsify the
+  preferred solution before presenting it. The approved plan then bounds the
+  executor's authority, and becomes the brief when work is delegated.
 ---
 
 # Adversarial Planning
@@ -281,6 +281,23 @@ Do not reclassify a blocker as debt merely to preserve scope.
 If a material premise is already falsified during planning, do not present an
 implementation plan that pretends otherwise. Present the decision/blocker first.
 
+Before labelling something a blocker, search the repository for a sibling
+component that already solved the same problem and reuse that mechanism: a
+"new mechanism" blocker the codebase already answers wastes a decision round.
+For a capability limit (a component too costly above some size), offer the
+scope-limiting option explicitly beside any engineering option.
+
+Do not schedule a mechanism into a contract step before its second real
+consumer exists (a one-of-N selection with only one implementation, tests with
+fake variants): place it in the step where the second real consumer lands, so
+it is built and witnessed against real code, not a stand-in.
+
+Before planning a change in a sibling repository, check its working tree
+(`git status --short`). If it holds someone else's uncommitted work, do not
+edit or build in that tree: produce the needed artifact from a separate
+worktree of its HEAD plus the minimal patch, and schedule the same patch into
+the sibling for after that work is committed.
+
 ## Phase 6 — Build implementation sequence
 
 Sequence work so each step has:
@@ -296,6 +313,27 @@ Sequence work so each step has:
 Prefer early proof of architectural premises before expensive downstream work.
 
 Avoid long sequences where all validation happens only at the end.
+
+Sequence so every step leaves a working system. When data moves to a new home,
+split it: first the new home works for data that already uses it while the old
+path stays untouched; then a separate step migrates the old data and removes
+the old path. A single step that does both leaves the system half-broken if it
+is interrupted or rejected.
+
+**Rewrite/port plans** (old implementation → new stack): build a behavior
+inventory of the old implementation from its source (commands, keymaps,
+completions, menus, background jobs, file handling) before writing steps, and
+map each item to a step or an explicit "dropped" decision. Behavior absent from
+the specification or mockups is the behavior that gets silently lost. Sequence
+so a usable slice exists early (the main workflow around the first proven
+core) rather than polishing secondary features first.
+
+**Persistence, migration, and cross-process state:** decide the mechanism in
+the plan — executors implement a wrong order faithfully and write tests that
+pin it. Recurring decisions (crash-safe multi-file write order, lazy format
+upgrades, kill-safe migration convergence, shared containers with one live
+owner, cross-process locks/leases/garbage collection):
+`references/persistence-and-migration-patterns.md`.
 
 ## Phase 7 — Required plan format
 
@@ -361,10 +399,63 @@ Before presenting the plan:
 14. Are STOP conditions clear enough for an executor to obey?
 15. What remains explicitly unproven?
 
+## Resolve ambiguity before execution
+
+Resolve every ambiguity you notice while writing the plan or a brief before
+execution starts: amend the specification/plan and state the rule. A line saying
+"implement the literal reading and report it" hands a contract decision to the
+executor and pins its guess in tests.
+
+An open-ended answer from the decision owner ("free to redesign the format")
+does not hand the design to the executor: derive the concrete mechanism
+(layout, naming, versioning, migration of old data), write it into the plan as
+a decision, and show it to the owner for veto before execution.
+
 ## Execution after approval
 
 Once approved, the executor's authority is bounded by this plan and the
-"Executor authority and STOP discipline" section of the governing `AGENTS.md`
-working agreement.
+"Executor authority and STOP discipline" section of `AGENTS.md`.
 
 Do not silently redesign during execution when evidence falsifies a premise.
+
+A review finding that belongs to a LATER step (e.g. a race only a later
+component will expose) goes into that step's plan text immediately, with the
+mechanism decided; otherwise the later step is executed without it.
+
+### Delegation brief
+
+When the plan is executed by another agent (a subagent, a coding CLI, a
+background job), the approved plan becomes the brief. The executor knows
+nothing outside it, so the brief must carry the authority boundary itself.
+Write the plan to a file in the repository and pass its path rather than
+pasting it: the plan survives the session and the executor reads the
+authoritative text. Include verbatim:
+
+1. the objective, target invariants, and acceptance criteria (falsifiable
+   form);
+2. the implementation sequence with per-step STOP conditions;
+3. this authority clause:
+
+```text
+You are the executor of this approved plan. You may implement the approved
+mechanism and choose local details the plan explicitly leaves open. You MUST
+STOP the affected work and report — instead of continuing — when:
+- a material premise of this plan turns out to be false;
+- continuing requires a new architectural, API/protocol, security, ownership,
+  lifetime, persistence, or compatibility decision this plan did not make;
+- a planned test/witness cannot establish the property it was supposed to
+  prove;
+- an acceptance criterion would need to be weakened, narrowed, or made
+  conditional to keep going.
+On STOP, report: the affected step, the falsified premise or required
+decision, the observed evidence, and the exact repository state. Do not
+weaken tests, do not encode workarounds, do not commit or push.
+```
+
+Review the executor's result with `adversarial-change-review`; its report is
+claims, not evidence.
+
+If an executor dies mid-run (rate limit, abort, timeout), dispatch a fresh one
+with the dead run's transcript, the files it left on disk, and the instruction
+to re-measure every acceptance criterion itself: partial logs are hints, not
+results.

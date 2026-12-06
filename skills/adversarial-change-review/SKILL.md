@@ -77,6 +77,29 @@ unresolved items. Verify against primary artifacts.
 If reviewing your own implementation in the same context, call it a strict
 self-review, not an independent review.
 
+### Reviewing delegated work
+
+When the executor is another agent you dispatched (a subagent, a coding CLI, a
+background job) or a previous session:
+
+- its final message, transcript, or report IS the handoff: claims to verify,
+  never evidence — including "tests pass", "file written", "pushed", and every
+  causal explanation it offers;
+- verify with your own tools against the real repository: read the files, run
+  `git status`/`git diff`, re-run the decisive tests yourself; do not ask the
+  executor to confirm its own claims;
+- read test counts per suite, not the last summary line: with several test
+  targets the final `N tests` line may cover only the last suite, and a
+  shrunken count there looks like missing tests (or hides them);
+- for claimed external side effects (upload, publish, remote write), require a
+  verifiable handle (URL, path, ID) and check it directly;
+- when your re-run finds a gap in a reported fix, send it back to the same
+  executor when possible (it keeps its probes and context), quoting the exact
+  failing command and output, and re-verify its follow-up the same way;
+- if the executor died mid-run (rate limit, abort, timeout), writes may have
+  landed after its last message: inspect `git diff --stat` and treat its partial
+  logs as hints, not results.
+
 ## Read-only evidence first
 
 Do not fix while reconstructing evidence.
@@ -99,7 +122,7 @@ Do not commit/push/reset/clean/restore/discard unless explicitly requested.
 
 Read:
 
-1. applicable `CLAUDE.md` / nested instructions;
+1. applicable `AGENTS.md` / nested instructions;
 2. always-on rules;
 3. applicable skills;
 4. approved objective/plan/ADRs/specification;
@@ -116,7 +139,18 @@ Establish:
 - unrelated pre-existing modifications;
 - temporary instrumentation;
 - generated/golden artifact changes;
-- whether handoff and repository still refer to the same tree.
+- root/shared files the executor rewrote rather than extended (`.gitignore`,
+  workspace manifests, CI config): diff them explicitly — a freshly written
+  `.gitignore` can expose previously ignored files to the next commit;
+- every file the handoff claims to have created actually exists (`git ls-files`
+  / `ls` per claimed path): a generator re-run after the claim can delete it;
+- whether handoff and repository still refer to the same tree;
+- whether the tree mixes the reviewed change with OTHER uncommitted work (an
+  earlier unreviewed step, the user's own edits). Prove the change stands
+  alone before it is committed alone: `git worktree add <scratch> HEAD`, copy
+  only the files the handoff claims, build and run the decisive tests there,
+  remove the worktree. A green suite on the mixed tree does not show the change
+  works without the other work.
 
 If they contradict, repository state wins. Establish the real review base before
 continuing.
@@ -286,6 +320,18 @@ Search all relevant classes/paths:
 
 Do not accept "cleanup works" when only one resource class/path was witnessed.
 
+### Domain checklists
+
+When the change falls in one of these domains, load the matching checklist from
+`references/domain-checklists.md` and walk it against the diff:
+
+- invertible commands and persisted undo history;
+- real-time or latency-critical threads;
+- event reducers with supersession (start / retry / at-least-once completions);
+- file transformation pipelines (convert, export, render);
+- content-addressed stores and installers;
+- crash and fault-injection harnesses for storage.
+
 ## Phase 9 — Attack every witness/test oracle
 
 For each witness ask:
@@ -302,6 +348,38 @@ For each witness ask:
 10. Is a timeout/delay being used as proof of state?
 11. Does it test the real integration boundary when compatibility is claimed?
 12. Was the oracle changed at the same time as the implementation?
+
+When a witness's value is load-bearing and it has never been seen to fail, run
+`witness-verification` on it: mutate the implementation, watch the named test
+go red, restore exactly. A mutation report written by the executor is a claim
+to redo, not evidence. Before trusting a green mutation, confirm the mutation
+changes behavior on the fixtures at all: an equivalent mutation (e.g. replacing
+a scalar-order sort with a library sort that already orders by scalars) stays
+green and proves nothing about the test.
+
+### Executor claims of "pre-existing", "unrelated", or "flaky"
+
+Never accept them on the executor's word; each is a claim about a tree you have
+not measured.
+
+- **"Pre-existing failure, unrelated."** Re-measure on the base in a separate
+  worktree (`git worktree add <scratch> <base>`), never by stashing or checking
+  out over the reviewed tree. A test that fails because a fixture or asset moved
+  is not noise: find where it lives now, re-run with the path override, and if
+  it passes, repoint the default in the same review. Otherwise the suite stays
+  red and every later executor reports the same "pre-existing" failures,
+  hiding new ones among them.
+- **"Flaky, passed on rerun."** Re-run the named test in a loop yourself (≥ 8
+  runs; release/optimized build if timing-sensitive) and read the failing
+  iterations. Compare failure rates on the change and on the base, not single
+  outcomes.
+- **Fault-injection harnesses.** First check that the injected fault is one the
+  real stack can produce. A harness that fabricates corruption no real crash can
+  cause (e.g. truncating a write-ahead log inside the region already
+  checkpointed) proves nothing about the product. Fix an unrealistic fault
+  model in the harness; fix a realistic one in the product. Make the harness
+  assert that most tamper iterations actually changed something, so narrowing
+  the fault model cannot silently turn it into no-ops.
 
 ## Phase 10 — Oracle weakening
 
@@ -322,13 +400,23 @@ A green suite after oracle weakening is not acceptance.
 
 ## Phase 11 — Attack causal boundaries
 
-Apply the auto-loaded rule `causal-boundaries.md`: walk its boundary classes
-(containment/detection/recovery, ownership/authority/reachability,
-acceptance→completion→durability, lifetime, concurrency mechanisms, source of
-truth vs cache, control vs data plane, process vs trust boundary, schema vs
-enforcement, witness vs property) against the actual diff and claims. That rule
-is the single authoritative list of conflations; do not restate it here — cite
-the specific boundary crossed in each finding.
+Apply the causal boundary discipline defined in the governing `AGENTS.md`
+working agreement. The conflations to check against the actual diff and
+claims:
+
+- containment vs detection vs recovery;
+- ownership vs authority vs reachability;
+- scheduling/publication vs completion;
+- completion vs durability;
+- mutual exclusion vs ordering/wakeup;
+- retry vs idempotency;
+- source of truth vs cache/replica;
+- schema acceptance vs implemented semantics;
+- process/package boundary vs failure/trust boundary;
+- control plane vs data plane;
+- smoke success vs long-run reliability.
+
+Cite the specific boundary crossed in each finding.
 
 ## Phase 12 — Cross-path validation matrix
 

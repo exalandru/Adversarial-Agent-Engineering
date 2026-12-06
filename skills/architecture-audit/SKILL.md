@@ -362,7 +362,74 @@ Only if requested/useful; keep separate from TARGET.
 ### Unknowns / falsifiers
 State what evidence would settle remaining uncertainty.
 
-## 9. Final self-check
+## 9. Whole-project re-orientation audit
+
+When someone returns to a dormant project and asks "where did I stop, what is
+wrong, what next?" (often bundled with a redesign or a stack-change question):
+
+1. **Reconstruct the stopping point first.** `git status`, branch, recent log,
+   then the process artifacts at the root (plans, briefs, reports, handoffs).
+   Check ignored files too (`ls -a`): globally ignored artifacts do not show in
+   `git status`. Lead the answer with any unfinished uncommitted work — it is
+   the owner's first concern.
+2. **Re-run every gate yourself** (typecheck, lint, unit, build, end-to-end). A
+   weeks-old report's green is a claim, not today's state.
+3. **Check that the governing agent files exist on disk** (`AGENTS.md`, skills,
+   tool-specific instruction files). Ignored files can vanish without git
+   noticing, and plans that cite them silently lose their authority.
+4. **Diff documentation against the tree.** For every test, file, or command a
+   README or design doc cites, check it exists; `git log -S '<name>'` tells
+   whether it was deleted (the doc went stale) or never existed (the doc was
+   aspirational).
+5. **Look at the running product before judging UX.** Capture the real build in
+   each major view and critique from what is on screen, not from the code.
+6. **Stack-change questions:** name what the current stack gives for free that
+   the target must rebuild, and where the risk concentrates. Never invest in a
+   redesign in the stack being abandoned; once the change is decided, freeze the
+   old stack.
+7. **Close with the decisions the owner must take**, each with one-line options
+   and a recommendation.
+
+Keep the audit read-only; findings get a severity table, not fixes.
+
+## 10. Target-architecture proposals for stakeholders
+
+When the TARGET is a proposal someone will present (consulting audit,
+platform redesign):
+
+1. Read the existing audit/decision documents first; restate settled choices as
+   decided, never re-open them silently.
+2. Write in the language and conventions of the existing documents.
+3. Open with a numbered guarantees table (G1..Gn): each guarantee and the
+   current defect it fixes. Every later choice cites a guarantee; a choice that
+   serves none is outside the foundation.
+4. Close with a decisions table: subject · options · recommendation. When a
+   decision is taken, mark it decided in place (with the date) and drop the
+   alternatives from the body.
+5. State the non-guarantees of the chosen style (e.g. a modular monolith is a
+   shared failure domain) instead of hiding them.
+6. Verify platform constraints and library licenses against current vendor
+   documentation before recommending them — including whether a library's
+   native dependencies run on the chosen host. A wrong "free" or "runs
+   anywhere" claim gets retracted later, publicly.
+7. When the owner picks an operational answer over an engineering one (deploy
+   windows instead of state persistence), record it as decided and keep the
+   engineering option as "addable later without architecture change". Default
+   to the zero-infrastructure version that matches what the legacy already
+   does; add a component only when a named requirement forces it, and name the
+   requirement.
+8. If a desired behavior depends on undocumented platform behavior, state it as
+   the target AND schedule a short measurement with a named fallback, instead of
+   promising or rejecting it.
+9. When asked "what is the difference between X and Y", answer with a
+   criterion table weighted by the owner's actual case (existing estate,
+   compliance needs, team skills), then one recommendation — not a generic
+   comparison.
+10. Do not publish capacity/staffing multipliers the owner has not endorsed;
+   present every option the owner is likely to pick as a viable plan with
+   conditions, never as a strawman.
+
+## 11. Final self-check
 
 Before answering:
 

@@ -15,6 +15,15 @@ A handoff is a **state transfer**, not a conversation summary.
 Its job is to let a fresh engineer continue safely without trusting hidden
 reasoning or reconstructing the entire previous session.
 
+Handoffs flow in both directions when work is delegated:
+
+- **PRODUCE** when writing the brief that starts a delegated run (a subagent, a
+  coding CLI, an overnight job) or when pausing your own multi-session work. The
+  delegate knows nothing outside the brief.
+- **CONSUME** when reading a delegated agent's final report or a previous
+  session's handoff. Verify its critical claims against the repository before
+  building on them — a report is claims, not evidence.
+
 ## Core principles
 
 ### Repository state outranks conversation state

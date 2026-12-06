@@ -202,6 +202,73 @@ Create a new ADR and mark the old one superseded.
 ### Terminology changed only
 Use a minimal clarification that preserves historical meaning.
 
+### Evidence arrived after acceptance
+
+When an accepted decision had an explicit unproven premise and a later
+hardware, crash, performance, or interoperability witness proves it, add a short
+**Validation note** to that same ADR: the observed scenario, the measurable
+result, and any residual limitation. Do not create a new ADR — the decision did
+not change.
+
+When a new implementation choice changes persistence or user-visible semantic
+boundaries (e.g. keeping volatile third-party state outside undo history),
+create a separate ADR stating precisely which state is exempt, its durable
+keying/lifecycle, and the invariant that keeps it from silently changing the
+existing semantics.
+
+### Accepted but not yet implemented, rules revised
+
+Add a dated **Amendment N** section naming exactly which rules and invariants
+it replaces, plus a status suffix ("amended: …") in the ADR and the index. The
+original text stays readable above it.
+
+## Converting a decision log to ADRs
+
+When a project switches from a decision table (D1, D2…) to ADRs:
+
+- one file per decision under the ADR directory (e.g. `docs/adr/NNNN-<slug>.md`),
+  plus an index (number, title, status); keep the old numbering when possible;
+- carry the measured evidence (benchmark tables, spike paths) into Context and
+  Validation, and state what is NOT yet proven;
+- grep every document AND code comment/config for the old ids
+  (`\bD[0-9]{1,2}\b`) and the old file name, and rewrite them to ADR numbers —
+  stale ids in comments survive otherwise;
+- if an ADR is deleted before the repository is public, renumber the rest to
+  leave no gap and rebuild the index from the files' own titles and statuses.
+
+## Seeding ADRs from a sibling project
+
+When a new project re-takes decisions already measured elsewhere:
+
+- write them as this project's own ADRs, cite the sibling ADR and spike paths
+  in References, carry the sibling's numbers into Context, and say in
+  Validation that the premise must be re-witnessed on THIS implementation —
+  another language or stack does not inherit the proof;
+- re-check each alternative the sibling rejected against the new scope instead
+  of copying the decision;
+- a decision whose premise is unproven in the new context is **Proposed —
+  premises to witness in <spike>**, with the exact witness scenario; never
+  Accepted on the sibling's evidence alone;
+- keep product intent and module layout in their own documents; ADRs reference
+  them, never duplicate them.
+
+## Decisions spanning several repositories
+
+When one project centralizes something its siblings each do (storage, shared
+code, updates):
+
+- measure CURRENT across every sibling before writing (paths, formats, pinned
+  dependency versions, actual overlap); a claimed saving or duplication without
+  numbers is a HYPOTHESIS;
+- choose locations and identifiers that stay valid for the strictest future
+  distribution target, so a later move needs no migration; mark platform
+  behavior as a premise to witness;
+- remove the per-project variants in the decision (no hidden fallback) and give
+  a grep gate in Validation that proves no second path remains;
+- an ADR states the RULE that classifies items; the changing per-item list lives
+  in a registry document the ADR points to — a list inside an ADR goes stale at
+  the next item.
+
 ## Quality checks
 
 Before finalizing:
